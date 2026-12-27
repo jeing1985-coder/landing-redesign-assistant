@@ -90,6 +90,7 @@ landing-redesign-assistant/
 ├── .gitignore
 ├── .dockerignore
 ├── docker-compose.yml
+├── docker-compose.prod.yml
 └── README.md
 ```
 
@@ -134,6 +135,59 @@ docker compose down
 ```
 
 Порты публикуются только на локальном интерфейсе компьютера.
+
+## Запуск production-версии на VPS
+
+На сервере используются готовые образы из Docker Hub. Сборка на VPS не нужна.
+
+1. Скопируйте проект на сервер, например в `/opt/landing-redesign-assistant`.
+2. Создайте серверный файл `.env` по образцу `.env.example` и укажите настоящий ключ ProxyAPI. Не копируйте `.env` в GitHub.
+3. Скачайте образы и запустите контейнеры:
+
+```bash
+cd /opt/landing-redesign-assistant
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Проверка состояния:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+```
+
+Остановка:
+
+```bash
+docker compose -f docker-compose.prod.yml down
+```
+
+В production-конфигурации:
+
+- frontend публикуется только на `127.0.0.1:3010` сервера;
+- backend доступен только внутри Docker-сети `landing-redesign-net`;
+- настройки ProxyAPI передаются только в backend из серверного `.env`;
+- контейнеры перезапускаются после перезагрузки VPS, пока их не остановили вручную.
+
+Swagger и прямой доступ к backend снаружи не открываются. Анализ сайта идёт через frontend: Nginx проксирует `/api` на backend внутри Docker-сети.
+
+### Подключение через SSH-туннель
+
+С локального компьютера откройте туннель к frontend на сервере:
+
+```bash
+ssh -L 3010:127.0.0.1:3010 USER@VPS_HOST
+```
+
+Пока туннель открыт, интерфейс доступен в браузере по адресу [http://127.0.0.1:3010](http://127.0.0.1:3010).
+
+Если локальный порт `3010` уже занят, используйте другой локальный порт:
+
+```bash
+ssh -L 3011:127.0.0.1:3010 USER@VPS_HOST
+```
+
+Тогда откройте [http://127.0.0.1:3011](http://127.0.0.1:3011).
 
 ## Локальный запуск без Docker
 
