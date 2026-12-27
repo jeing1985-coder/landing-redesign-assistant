@@ -91,6 +91,9 @@ landing-redesign-assistant/
 ├── .dockerignore
 ├── docker-compose.yml
 ├── docker-compose.prod.yml
+├── release-version.txt
+├── scripts/
+│   └── update.sh
 └── README.md
 ```
 
@@ -146,20 +149,21 @@ docker compose down
 
 ```bash
 cd /opt/landing-redesign-assistant
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
+export APP_VERSION=0.1.0
+docker compose -p landing-redesign-assistant -f docker-compose.prod.yml pull
+docker compose -p landing-redesign-assistant -f docker-compose.prod.yml up -d
 ```
 
 Проверка состояния:
 
 ```bash
-docker compose -f docker-compose.prod.yml ps
+docker compose -p landing-redesign-assistant -f docker-compose.prod.yml ps
 ```
 
 Остановка:
 
 ```bash
-docker compose -f docker-compose.prod.yml down
+docker compose -p landing-redesign-assistant -f docker-compose.prod.yml down
 ```
 
 В production-конфигурации:
@@ -188,6 +192,44 @@ ssh -L 3011:127.0.0.1:3010 USER@VPS_HOST
 ```
 
 Тогда откройте [http://127.0.0.1:3011](http://127.0.0.1:3011).
+
+## Публикация новой версии
+
+Новая версия появляется на сервере только после того, как оба образа уже доступны в Docker Hub.
+
+1. Соберите, протестируйте и опубликуйте оба образа с новым номером версии, например `0.1.1`.
+2. Проверьте, что в Docker Hub есть `jein2026/landing-redesign-backend:0.1.1` и `jein2026/landing-redesign-frontend:0.1.1`.
+3. Только после этого измените `release-version.txt` на `0.1.1` и отправьте файл в GitHub.
+
+Не меняйте `release-version.txt` раньше публикации образов: скрипт обновления ориентируется именно на этот файл.
+
+## Автоматическое обновление через Cron
+
+Скрипт `scripts/update.sh` раз в час читает `release-version.txt` из GitHub, сравнивает версию с файлом состояния `.installed-version` и при необходимости обновляет только контейнеры `landing-redesign-assistant`. Серверный `.env` скрипт не изменяет.
+
+Установка на VPS:
+
+```bash
+cd /opt/landing-redesign-assistant
+mkdir -p logs
+chmod +x scripts/update.sh
+printf '0.1.0\n' > .installed-version
+```
+
+Добавьте задачу в crontab пользователя, у которого есть доступ к Docker:
+
+```bash
+crontab -e
+```
+
+Строка для запуска один раз в час:
+
+```cron
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 * * * * /opt/landing-redesign-assistant/scripts/update.sh
+```
+
+Журнал обновлений пишется в `/opt/landing-redesign-assistant/logs/update.log` и автоматически сокращается. Если новой версии нет, контейнеры не перезапускаются. При неудачном обновлении скрипт возвращает предыдущую рабочую версию.
 
 ## Локальный запуск без Docker
 

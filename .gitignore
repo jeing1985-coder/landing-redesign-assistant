@@ -51,3 +51,7 @@ temp/
 *.tmp
 *.temp
 *.bak
+
+# Состояние автообновления на сервере
+.installed-version
+update.lock

@@ -1,6 +1,6 @@
 services:
   backend:
-    image: jein2026/landing-redesign-backend:0.1.0
+    image: jein2026/landing-redesign-backend:${APP_VERSION:-0.1.0}
     container_name: landing-redesign-backend
     env_file:
       - .env
@@ -28,7 +28,7 @@ services:
         max-file: "3"
 
   frontend:
-    image: jein2026/landing-redesign-frontend:0.1.0
+    image: jein2026/landing-redesign-frontend:${APP_VERSION:-0.1.0}
     container_name: landing-redesign-frontend
     ports:
       - "127.0.0.1:3010:80"
