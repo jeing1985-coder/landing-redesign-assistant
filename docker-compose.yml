@@ -1,0 +1,49 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: alchemy-code-backend
+    container_name: alchemy-code-backend
+    env_file:
+      - .env
+    environment:
+      API_KEY: ${API_KEY}
+      BASE_URL: ${BASE_URL}
+      MODEL: ${MODEL}
+    ports:
+      - "127.0.0.1:8010:8010"
+    networks:
+      - alchemy-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/api/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: alchemy-code-frontend
+    container_name: alchemy-code-frontend
+    ports:
+      - "127.0.0.1:3010:80"
+    networks:
+      - alchemy-net
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  alchemy-net:
+    driver: bridge
